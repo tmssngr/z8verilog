@@ -5,6 +5,7 @@ call C:\oss-cad-suite\environment.bat
 
 set FAILED=0
 call :simulate Alu
+call :simulate Memory
 call :simulate Ps2Rx
 call :simulate SerialTx
 call :simulate SerialRx
