@@ -19,39 +19,45 @@ module testSerialRx();
     .dataReady(dataReady)
   );
 
+  task sendBit;
+    input value;
+    begin
+      serialIn = value;
+      repeat (BIT_DELAY) begin
+        @(negedge clk);
+      end
+    end
+  endtask
+
+  task sendFrame;
+    input [7:0] value;
+    input stopBit;
+    integer bitIndex;
+    begin
+      sendBit(1'b0);
+      for (bitIndex = 0; bitIndex < 8; bitIndex = bitIndex + 1) begin
+        sendBit(value[bitIndex]);
+      end
+      serialIn = stopBit;
+      wait (uut.state == 0);
+      serialIn = 1'b1;
+      @(negedge clk);
+    end
+  endtask
+
   always
     #1  clk = ~clk;
 
   initial begin
     @(negedge clk);
     `assert(dataReady, 0);
-    @(negedge clk);
-    serialIn = 0; // start bit
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 1; // 0
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 0; // 1
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 1; // 2
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 0; // 3
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 0; // 4
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 1; // 5
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 1; // 6
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 0; // 7
-    repeat (BIT_DELAY) @(negedge clk);
-    serialIn = 1; // stop bit
-    repeat (BIT_DELAY) @(negedge clk);
+
+    sendFrame(8'h65, 1'b1);
     `assert(data, 8'b0110_0101);
     `assert(dataReady, 1);
 
-    serialIn = 0; // start bit
-    @(negedge clk);
-    `assert(dataReady, 0); // the next start bit unsets the dataReady
+    sendBit(1'b0); // the next start bit clears dataReady
+    `assert(dataReady, 0);
 
     $display("%m: SUCCESS");
     $finish(0);
