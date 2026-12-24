@@ -9,7 +9,9 @@
 `define assertRegister(num, value) if (uut.proc.registers[num] !== (value)) begin $display("ASSERTION FAILED in %m: reg[%h] = %h != %h"      , num, uut.proc.registers[num], (value)); $fatal(1, "Assertion failed"); end
 `define assertRom00(addr, value)   if (uut.rom00.memory[(addr) % 2048] !== (value)) begin $display("ASSERTION FAILED in %m: rom[%h] = %h != %h", (addr) % 2048, uut.rom00.memory[(addr) % 2048], (value)); $fatal(1, "Assertion failed"); end
 `define assertRom08(addr, value)   if (uut.rom08.memory[(addr) % 2048] !== (value)) begin $display("ASSERTION FAILED in %m: rom[%h] = %h != %h", (addr) % 2048, uut.rom08.memory[(addr) % 2048], (value)); $fatal(1, "Assertion failed"); end
+`ifndef assertRam
 `define assertRam(addr, value)     if (uut.ram.ram3.memory[(addr) % 2048] !== (value)) begin $display("ASSERTION FAILED in %m: ram[%h] = %h != %h", (addr) % 2048, uut.ram.ram3.memory[(addr) % 2048], (value)); $fatal(1, "Assertion failed"); end
+`endif
 `include "jump_conditions.vh"
 `include "flags.vh"
 
