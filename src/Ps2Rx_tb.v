@@ -34,10 +34,30 @@ module testPs2Rx();
     task clkPulse;
         begin
             @(negedge clk);
-            ps2Clk = 0; 
+            ps2Clk = 0;
             repeat (BIT_DELAY) @(negedge clk);
-            ps2Clk = 1; 
+            ps2Clk = 1;
             repeat (BIT_DELAY - 1) @(negedge clk);
+        end
+    endtask
+
+    task sendFrame;
+        input [7:0] value;
+        input parityBit;
+        input stopBit;
+        integer bitIndex;
+        begin
+            ps2Data = 0;
+            clkPulse();
+            for (bitIndex = 0; bitIndex < 8; bitIndex = bitIndex + 1) begin
+                ps2Data = value[bitIndex];
+                clkPulse();
+            end
+            ps2Data = parityBit;
+            clkPulse();
+            ps2Data = stopBit;
+            clkPulse();
+            repeat (BIT_DELAY) @(negedge clk);
         end
     endtask
 
@@ -46,30 +66,7 @@ module testPs2Rx();
         `assert(dataReady, 0);
         @(negedge clk);
 
-        ps2Data = 0; // start bit
-        clkPulse();
-
-        ps2Data = 1; // 0
-        clkPulse();
-        ps2Data = 0; // 1
-        clkPulse();
-        ps2Data = 1; // 2
-        clkPulse();
-        ps2Data = 0; // 3
-        clkPulse();
-        ps2Data = 0; // 4
-        clkPulse();
-        ps2Data = 1; // 5
-        clkPulse();
-        ps2Data = 1; // 6
-        clkPulse();
-        ps2Data = 0; // 7
-        clkPulse();
-        ps2Data = 1; // parity
-        clkPulse();
-        ps2Data = 1; // stop bit
-        clkPulse();
-        repeat (BIT_DELAY) @(negedge clk);
+        sendFrame(8'h65, 1'b1, 1'b1);
         `assert(data, 8'b0110_0101);
         `assert(dataReady, 1);
 
