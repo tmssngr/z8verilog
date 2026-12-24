@@ -74,6 +74,11 @@ if not "%SIM_RESULT%"=="0" (
 	echo FAILURE
 	set FAILED=1
 )
+findstr /C:"SUCCESS" output.txt >nul
+if errorlevel 1 (
+	echo FAILURE: SUCCESS marker missing
+	set FAILED=1
+)
 popd
 goto :eof
 
@@ -118,6 +123,11 @@ set SIM_RESULT=%ERRORLEVEL%
 type %NAME%.txt
 if not "%SIM_RESULT%"=="0" (
 	echo FAILURE
+	set FAILED=1
+)
+findstr /C:"SUCCESS" %NAME%.txt >nul
+if errorlevel 1 (
+	echo FAILURE: SUCCESS marker missing
 	set FAILED=1
 )
 
