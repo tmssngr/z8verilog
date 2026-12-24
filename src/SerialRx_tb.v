@@ -45,6 +45,15 @@ module testSerialRx();
     end
   endtask
 
+  task idleLine;
+    begin
+      serialIn = 1'b1;
+      repeat (BIT_DELAY) begin
+        @(negedge clk);
+      end
+    end
+  endtask
+
   always
     #1  clk = ~clk;
 
@@ -54,6 +63,19 @@ module testSerialRx();
 
     sendFrame(8'h65, 1'b1);
     `assert(data, 8'b0110_0101);
+    `assert(dataReady, 1);
+
+    idleLine();
+
+    // A low stop bit is a framing error and must not assert dataReady.
+    sendFrame(8'hA5, 1'b0);
+    `assert(dataReady, 0);
+
+    // Return to idle high, then verify a valid frame is recovered.
+    idleLine();
+    `assert(dataReady, 0);
+    sendFrame(8'h3C, 1'b1);
+    `assert(data, 8'h3C);
     `assert(dataReady, 1);
 
     sendBit(1'b0); // the next start bit clears dataReady
