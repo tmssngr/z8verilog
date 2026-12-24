@@ -1,4 +1,5 @@
 `include "assert.vh"
+`include "test_timeout.vh"
 
 module testPs2Rx();
     reg clk = 0;
@@ -84,4 +85,5 @@ module testPs2Rx();
         $dumpfile("Ps2Rx.vcd");
         $dumpvars(0, testPs2Rx);
     end
+    `TEST_TIMEOUT(10000)
 endmodule

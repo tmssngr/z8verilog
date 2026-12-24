@@ -1,9 +1,10 @@
 module testAlu();
 
 `include "assert.vh"
+`include "test_timeout.vh"
 `include "alu.vh"
-`define assertOut(value)     if (out      !== value) begin $display("ASSERTION FAILED in %m: out(%h) != value"  , out     ); $finish(2); end
-`define assertFlags(value)   if (outFlags !== value) begin $display("ASSERTION FAILED in %m: flags(%b) != value", outFlags); $finish(2); end
+`define assertOut(value)     if (out      !== value) begin $display("ASSERTION FAILED in %m: out(%h) != value"  , out     ); $fatal(1, "Assertion failed"); end
+`define assertFlags(value)   if (outFlags !== value) begin $display("ASSERTION FAILED in %m: flags(%b) != value", outFlags); $fatal(1, "Assertion failed"); end
 
     reg clk = 0;
     reg [4:0] mode;
@@ -73,4 +74,5 @@ module testAlu();
         $dumpfile("Alu.vcd");
         $dumpvars(0, uut);
     end
+    `TEST_TIMEOUT(10000)
 endmodule

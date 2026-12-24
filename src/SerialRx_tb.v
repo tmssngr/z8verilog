@@ -1,4 +1,5 @@
 `include "assert.vh"
+`include "test_timeout.vh"
 
 module testSerialRx();
   reg clk = 0;
@@ -60,4 +61,5 @@ module testSerialRx();
     $dumpfile("SerialRx.vcd");
     $dumpvars(0, testSerialRx);
   end
+    `TEST_TIMEOUT(10000)
 endmodule

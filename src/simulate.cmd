@@ -3,8 +3,11 @@ setlocal
 
 call C:\oss-cad-suite\environment.bat
 
+set FAILED=0
+
 :repeat
 cls
+set FAILED=0
 call :simulate Alu
 call :simulate Ps2Rx
 call :simulate SerialTx
@@ -40,6 +43,12 @@ call :test SoC_tiny4k jtc4k
 call :test SoC_es23 jtc4k-es23
 call :test SoC_es40 jtc6k
 
+if "%FAILED%" NEQ "0" (
+	echo.
+	echo One or more tests failed.
+	exit /b 1
+)
+
 pause
 goto :repeat
 exit
@@ -55,16 +64,19 @@ echo testing %TEST%
 echo -------------
 pushd testcases\%TEST%
 iverilog -o test.o -I . -I %INCLUDE_DIR% -DBENCH -s test%NAME% %INCLUDE_DIR%\%NAME%.v %INCLUDE_DIR%\%NAME%_tb.v
-if  %ERRORLEVEL% NEQ 0 (
-    echo FAILURE
+if errorlevel 1 (
+	echo FAILURE
+	set FAILED=1
 	popd
 	goto :eof
 )
 
 vvp test.o > output.txt
-if  %ERRORLEVEL% NEQ 0 (
-    echo FAILURE
+set SIM_RESULT=%ERRORLEVEL%
+if not "%SIM_RESULT%"=="0" (
 	type output.txt
+	echo FAILURE
+	set FAILED=1
 )
 popd
 goto :eof
@@ -87,9 +99,10 @@ if exist %NAME%.vcd del %NAME%.vcd
 ::                 [-s topmodule] [-t target] [-T min|typ|max]
 ::                 [-W class] [-y dir] [-Y suf] [-l file] source_file(s)
 iverilog -o %NAME_TB%.o -s test%NAME% %NAME%.v %NAME_TB%.v
-if  %ERRORLEVEL% NEQ 0 (
-    echo FAILURE
-    goto continue
+if errorlevel 1 (
+	echo FAILURE
+	set FAILED=1
+	goto continue
 )
 :: Usage: vvp [options] input-file [+plusargs...]
 :: Options:
@@ -105,7 +118,12 @@ if  %ERRORLEVEL% NEQ 0 (
 ::  -v             Verbose progress messages.
 ::  -V             Print the version information.
 vvp %NAME_TB%.o > %NAME%.txt
+set SIM_RESULT=%ERRORLEVEL%
 type %NAME%.txt
+if not "%SIM_RESULT%"=="0" (
+	echo FAILURE
+	set FAILED=1
+)
 
 :continue
 echo:

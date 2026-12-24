@@ -3,6 +3,7 @@ module testSoC_es40();
     reg clk = 0;
 
 `include "assert.vh"
+`include "test_timeout.vh"
 `include "alu.vh"
 `include "states.vh"
 `include "sfr.vh"
@@ -39,4 +40,5 @@ endtask
         $dumpfile("SoC.vcd");
         $dumpvars(0, uut);
     end
+    `TEST_TIMEOUT(2000000)
 endmodule

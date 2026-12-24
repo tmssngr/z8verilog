@@ -1,4 +1,5 @@
 `include "assert.vh"
+`include "test_timeout.vh"
 
 module testVbsGenerator_es40();
     reg  clk = 0;
@@ -105,4 +106,5 @@ module testVbsGenerator_es40();
         $dumpfile("VbsGenerator.vcd");
         $dumpvars(0, uut);
     end
+    `TEST_TIMEOUT(1000000)
 endmodule

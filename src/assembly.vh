@@ -8,8 +8,7 @@ task label;
     begin
         $fwrite(file, "// label\n");
         if (addr != memPC) begin
-            $display("%m expected label at %h", memPC);
-            $finish(0);
+            $fatal(1, "%m expected label at %h", memPC);
         end
     end
 endtask

@@ -5,6 +5,7 @@ module testSoC();
     wire serialOut;
 
 `include "assert.vh"
+`include "test_timeout.vh"
 `include "alu.vh"
 `include "states.vh"
 `include "sfr.vh"
@@ -45,4 +46,5 @@ endtask
         $dumpfile("SoC.vcd");
         $dumpvars(0, uut);
     end
+    `TEST_TIMEOUT(2000000)
 endmodule

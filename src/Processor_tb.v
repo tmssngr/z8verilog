@@ -1,6 +1,7 @@
 module testProcessor();
     `include "sfr.vh"
     `include "states.vh"
+    `include "test_timeout.vh"
 
     reg clk = 0;
     reg clkEnable = 1;
@@ -132,8 +133,5 @@ module testProcessor();
         $finish(0);
     end
 
-    initial begin
-        #10000;
-        $fatal(1, "Processor test timed out");
-    end
+    `TEST_TIMEOUT(10000)
 endmodule
