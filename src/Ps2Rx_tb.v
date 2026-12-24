@@ -67,12 +67,38 @@ module testPs2Rx();
         @(negedge clk);
 
         sendFrame(8'h65, 1'b1, 1'b1);
-        `assert(data, 8'b0110_0101);
+        `assert(data, 8'h65);
         `assert(dataReady, 1);
+        `assert(error, 0);
 
-        ps2Clk = 0; // start bit
+        ps2Data = 0;
+        ps2Clk = 0;
         @(negedge clk);
-        `assert(dataReady, 0); // the next start bit unsets the dataReady
+        `assert(dataReady, 0);
+
+        ps2Clk = 1;
+        reset = 1;
+        @(negedge clk);
+        reset = 0;
+        @(negedge clk);
+        `assert(dataReady, 0);
+        `assert(error, 0);
+
+        // Odd parity is required; this frame has the wrong parity bit.
+        sendFrame(8'h65, 1'b0, 1'b1);
+        `assert(dataReady, 0);
+        `assert(error, 1);
+
+        // A low stop bit is also a framing error.
+        sendFrame(8'h65, 1'b1, 1'b0);
+        `assert(dataReady, 0);
+        `assert(error, 1);
+
+        // A following valid frame must recover and be accepted.
+        sendFrame(8'h3C, 1'b1, 1'b1);
+        `assert(data, 8'h3C);
+        `assert(dataReady, 1);
+        `assert(error, 0);
 
         $display("%m: SUCCESS");
         $finish(0);
