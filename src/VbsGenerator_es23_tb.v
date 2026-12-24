@@ -5,18 +5,59 @@ module testVbsGenerator_es23();
     reg  clk = 0;
     wire sync;
     wire pixel;
+    reg [10:0] addr = 0;
+    reg [7:0] dataIn = 0;
+    reg strobe = 0;
+    reg write = 0;
+    wire [7:0] dataOut;
 
     VbsGenerator_es23 uut(
         .clk(clk),
         .clkEnable(1'b1),
         .sync(sync),
-        .pixel(pixel)
+        .pixel(pixel),
+        .addr(addr),
+        .dataIn(dataIn),
+        .strobe(strobe),
+        .write(write),
+        .dataOut(dataOut)
     );
 
     integer i, j, k;
+    integer pixelBit;
+    reg pixelDone = 0;
+    reg [7:0] expectedPixel;
 
     always
         #1 clk = ~clk;
+
+    task writeVideoByte;
+        input [10:0] address;
+        input [7:0] value;
+        begin
+            @(negedge clk);
+            addr = address;
+            dataIn = value;
+            write = 1;
+            strobe = 1;
+            @(negedge clk);
+            strobe = 0;
+            write = 0;
+        end
+    endtask
+
+    initial begin
+        writeVideoByte(11'h000, 8'hA5);
+        while (!(uut.loadShiftReg && uut.videoAddr == 0)) begin
+            @(negedge clk);
+        end
+        expectedPixel = ~8'hA5;
+        for (pixelBit = 7; pixelBit >= 0; pixelBit = pixelBit - 1) begin
+            @(negedge clk);
+            `assert(pixel, expectedPixel[pixelBit]);
+        end
+        pixelDone = 1;
+    end
 
     initial begin
         for (k = 0; k < 3; k = k + 1) begin
@@ -96,6 +137,9 @@ module testVbsGenerator_es23();
             end
         end
 
+        while (!pixelDone) begin
+            @(negedge clk);
+        end
         $display("%m: SUCCESS");
         $finish(0);
     end
