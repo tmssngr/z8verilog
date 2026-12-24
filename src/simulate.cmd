@@ -4,10 +4,6 @@ setlocal
 call C:\oss-cad-suite\environment.bat
 
 set FAILED=0
-
-:repeat
-cls
-set FAILED=0
 call :simulate Alu
 call :simulate Ps2Rx
 call :simulate SerialTx
@@ -49,9 +45,9 @@ if "%FAILED%" NEQ "0" (
 	exit /b 1
 )
 
-pause
-goto :repeat
-exit
+echo.
+echo All tests passed.
+exit /b 0
 
 
 :: ======================
