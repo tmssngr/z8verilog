@@ -105,15 +105,16 @@ module Alu(
             out = { a_[3:0], a_[7:4] };
         end
         ALU2_ADD,
-        ALU2_ADC: begin
-            { cL, out[3:0] } = { 1'b0, a_[3:0] } + { 1'b0, b_[3:0] } + { 4'b0, cin & mode[0] };
-            { cH, out[7:4] } = { 1'b0, a_[7:4] } + { 1'b0, b_[7:4] } + { 4'b0000, cL };
-        end
+        ALU2_ADC,
         ALU2_SUB,
         ALU2_SBC,
         ALU2_CP: begin
-            { cL, out[3:0] } = { 1'b0, a_[3:0] } - { 1'b0, b_[3:0] } - { 4'b0, cin & mode[0] };
-            { cH, out[7:4] } = { 1'b0, a_[7:4] } - { 1'b0, b_[7:4] } - { 4'b0000, cL };
+            { cL, out[3:0] } = { 1'b0, a_[3:0] } +
+                { 1'b0, (b_[3:0] ^ {4{mode[1]}}) } +
+                { 4'b0, (cin & mode[0]) ^ mode[1] };
+            { cH, out[7:4] } = { 1'b0, a_[7:4] } +
+                { 1'b0, (b_[7:4] ^ {4{mode[1]}}) } +
+                { 4'b0000, cL };
         end
         ALU2_OR: begin
             out = a_ | b_;
@@ -154,8 +155,8 @@ module Alu(
         ALU2_SUB,
         ALU2_SBC,
         ALU2_CP: begin
-            outFlags[FLAG_INDEX_H] = cL;
-            outFlags[FLAG_INDEX_C] = cH;
+            outFlags[FLAG_INDEX_H] = cL ^ mode[1];
+            outFlags[FLAG_INDEX_C] = cH ^ mode[1];
             outFlags[FLAG_INDEX_D] = mode[1]
                 ? (flags[FLAG_INDEX_D] | ~mode[3]) : 1'b0;
         end
