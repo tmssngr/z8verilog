@@ -16,8 +16,8 @@ module Alu(
     `include "flags.vh"
 
     reg cL, cH;
+    reg arithSub, arithCarryIn;
     wire cin = flags[FLAG_INDEX_C];
-    wire arithSub = mode[4] & mode[1];
     wire isB00 = b == 8'h00;
     wire isBFF = b == 8'hFF;
     reg [7:0] a_;
@@ -29,6 +29,35 @@ module Alu(
         cH = 0;
 
         case (mode)
+        ALU1_DEC: begin
+            arithSub = 1;
+            arithCarryIn = 0;
+        end
+        ALU1_DECW: begin
+            arithSub = 1;
+            arithCarryIn = ~isBFF;
+        end
+        ALU1_INC: begin
+            arithSub = 0;
+            arithCarryIn = 1;
+        end
+        ALU1_INCW: begin
+            arithSub = 0;
+            arithCarryIn = isB00;
+        end
+        ALU2_SUB,
+        ALU2_SBC,
+        ALU2_CP: begin
+            arithSub = 1;
+            arithCarryIn = ~(cin & mode[0]);
+        end
+        default: begin
+            arithSub = 0;
+            arithCarryIn = cin & mode[0];
+        end
+        endcase
+
+        case (mode)
         ALU1_COM,
         ALU2_TCM:
             a_ = ~a;
@@ -37,14 +66,11 @@ module Alu(
         endcase
 
         case (mode)
-        ALU1_DEC:
-            b_ = 8'hFF;
-        ALU1_DECW: // lower byte in b
-            b_ = isBFF ? b : 8'h00;
-        ALU1_INC:
-            b_ = 8'h01;
-        ALU1_INCW: // lower byte in b
-            b_ = isB00 ? 8'h01 : 8'h00;
+        ALU1_DEC,
+        ALU1_DECW,
+        ALU1_INC,
+        ALU1_INCW:
+            b_ = 8'h00;
         default:
             b_ = b;
         endcase
@@ -110,7 +136,7 @@ module Alu(
         ALU2_CP: begin
             { cL, out[3:0] } = { 1'b0, a_[3:0] } +
                 { 1'b0, (b_[3:0] ^ {4{arithSub}}) } +
-                { 4'b0, (cin & mode[0]) ^ arithSub };
+                { 4'b0, arithCarryIn };
             { cH, out[7:4] } = { 1'b0, a_[7:4] } +
                 { 1'b0, (b_[7:4] ^ {4{arithSub}}) } +
                 { 4'b0000, cL };
