@@ -17,6 +17,7 @@ module Alu(
 
     reg cL, cH;
     wire cin = flags[FLAG_INDEX_C];
+    wire arithSub = mode[4] & mode[1];
     wire isB00 = b == 8'h00;
     wire isBFF = b == 8'hFF;
     reg [7:0] a_;
@@ -49,12 +50,6 @@ module Alu(
         endcase
 
         case (mode)
-        ALU1_DEC,
-        ALU1_DECW,
-        ALU1_INC,
-        ALU1_INCW: begin
-            out = a_ + b_;
-        end
         ALU1_RLC: begin
             out = { a_[6:0], cin };
         end
@@ -104,16 +99,20 @@ module Alu(
         ALU1_SWAP: begin
             out = { a_[3:0], a_[7:4] };
         end
+        ALU1_DEC,
+        ALU1_DECW,
+        ALU1_INC,
+        ALU1_INCW,
         ALU2_ADD,
         ALU2_ADC,
         ALU2_SUB,
         ALU2_SBC,
         ALU2_CP: begin
             { cL, out[3:0] } = { 1'b0, a_[3:0] } +
-                { 1'b0, (b_[3:0] ^ {4{mode[1]}}) } +
-                { 4'b0, (cin & mode[0]) ^ mode[1] };
+                { 1'b0, (b_[3:0] ^ {4{arithSub}}) } +
+                { 4'b0, (cin & mode[0]) ^ arithSub };
             { cH, out[7:4] } = { 1'b0, a_[7:4] } +
-                { 1'b0, (b_[7:4] ^ {4{mode[1]}}) } +
+                { 1'b0, (b_[7:4] ^ {4{arithSub}}) } +
                 { 4'b0000, cL };
         end
         ALU2_OR: begin
@@ -155,9 +154,9 @@ module Alu(
         ALU2_SUB,
         ALU2_SBC,
         ALU2_CP: begin
-            outFlags[FLAG_INDEX_H] = cL ^ mode[1];
-            outFlags[FLAG_INDEX_C] = cH ^ mode[1];
-            outFlags[FLAG_INDEX_D] = mode[1]
+            outFlags[FLAG_INDEX_H] = cL ^ arithSub;
+            outFlags[FLAG_INDEX_C] = cH ^ arithSub;
+            outFlags[FLAG_INDEX_D] = arithSub
                 ? (flags[FLAG_INDEX_D] | ~mode[3]) : 1'b0;
         end
         default: ;
