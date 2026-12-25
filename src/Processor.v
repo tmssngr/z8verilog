@@ -158,27 +158,33 @@ module Processor(
     function [7:0] readRegister8(
         input [7:0] r
     );
-        casez (r)
-        2:            readRegister8 = port2;
-        3:            readRegister8 = port3;
-        8'b0???_????: readRegister8 = registers[r[6:0]];
-        SIO:          readRegister8 = sioRx;
-        // TMR is not readable
-        T1:           readRegister8 = t1counter[7:0];
-        // PRE1
-        T0:           readRegister8 = t0counter[7:0];
-        // PRE0
-        P3M:          readRegister8 = p3m;
-        P01M:         readRegister8 = p01m;
-        IPR:          readRegister8 = ipr;
-        IRQ:          readRegister8 = irq;
-        IMR:          readRegister8 = imr;
-        FLAGS:        readRegister8 = flags;
-        RP:           readRegister8 = { rp, 4'h0 };
-        SPH:          readRegister8 = spH;
-        SPL:          readRegister8 = spL;
-        default:      readRegister8 = 0;
-        endcase
+        if (r[7] == 1'b0) begin
+            case (r[6:0])
+            7'h02:        readRegister8 = port2;
+            7'h03:        readRegister8 = port3;
+            default:      readRegister8 = registers[r[6:0]];
+            endcase
+        end
+        else begin
+            case (r)
+            SIO:          readRegister8 = sioRx;
+            // TMR is not readable
+            T1:           readRegister8 = t1counter[7:0];
+            // PRE1
+            T0:           readRegister8 = t0counter[7:0];
+            // PRE0
+            P3M:          readRegister8 = p3m;
+            P01M:         readRegister8 = p01m;
+            IPR:          readRegister8 = ipr;
+            IRQ:          readRegister8 = irq;
+            IMR:          readRegister8 = imr;
+            FLAGS:        readRegister8 = flags;
+            RP:           readRegister8 = { rp, 4'h0 };
+            SPH:          readRegister8 = spH;
+            SPL:          readRegister8 = spL;
+            default:      readRegister8 = 0;
+            endcase
+        end
     endfunction
 
     function [7:0] readRegister4(
@@ -358,36 +364,40 @@ module Processor(
 `ifdef BENCH
                 $display("    reg[%h] = %h", register, aluOut);
 `endif
-                casez (register)
-                8'b0???_????: registers[register] <= aluOut;
-                SIO: begin
-                    sioTx                         <= aluOut;
-                    sioTxCounter <= 0;
-                    sioTxState <= SIO_START;
-                    // reload T0
-                    tmr[0] <= 1;
+                if (register[7] == 1'b0) begin
+                    registers[register[6:0]] <= aluOut;
                 end
-                TMR:          tmr                 <= aluOut;
-                T1:           t1load              <= aluOut;
-                PRE1:         pre1                <= aluOut;
-                T0:           t0load              <= aluOut;
-                PRE0:         pre0                <= aluOut;
-                P3M: begin
-                    p3m                           <= aluOut;
-                    if (p3m[6] != aluOut[6]) begin
-                        sioTxState <= SIO_IDLE;
-                        sioRxState <= SIO_IDLE;
+                else begin
+                    case (register)
+                    SIO: begin
+                        sioTx                         <= aluOut;
+                        sioTxCounter <= 0;
+                        sioTxState <= SIO_START;
+                        // reload T0
+                        tmr[0] <= 1;
                     end
+                    TMR:          tmr                 <= aluOut;
+                    T1:           t1load              <= aluOut;
+                    PRE1:         pre1                <= aluOut;
+                    T0:           t0load              <= aluOut;
+                    PRE0:         pre0                <= aluOut;
+                    P3M: begin
+                        p3m                           <= aluOut;
+                        if (p3m[6] != aluOut[6]) begin
+                            sioTxState <= SIO_IDLE;
+                            sioRxState <= SIO_IDLE;
+                        end
+                    end
+                    P01M:         p01m                <= aluOut;
+                    IPR:          ipr                 <= aluOut;
+                    IRQ:          irq                 <= aluOut;
+                    IMR:          imr                 <= aluOut;
+                    FLAGS:        flags               <= aluOut;
+                    RP:           rp                  <= aluOut[7:4];
+                    SPH:          sp[15:8]            <= aluOut;
+                    SPL:          sp[7:0]             <= aluOut;
+                    endcase
                 end
-                P01M:         p01m                <= aluOut;
-                IPR:          ipr                 <= aluOut;
-                IRQ:          irq                 <= aluOut;
-                IMR:          imr                 <= aluOut;
-                FLAGS:        flags               <= aluOut;
-                RP:           rp                  <= aluOut[7:4];
-                SPH:          sp[15:8]            <= aluOut;
-                SPL:          sp[7:0]             <= aluOut;
-                endcase
 
                 // store in registers AND ports, so it is easier to check registers
                 case (register)
