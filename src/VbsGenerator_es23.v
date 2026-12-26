@@ -28,9 +28,17 @@ module VbsGenerator_es23(
     reg[7:0] yCounter = 0;
 
     reg[7:0] shiftReg = 0;
+    reg[7:0] videoDataOut;
     assign pixel = shiftReg[7];
 
-    wire[10:0] videoAddr = {yCounter[7:1], xCounter[6:3]};
+    wire[7:0] nextXCounter = xCounter + 1'b1;
+    wire[10:0] videoAddr = xRange
+                         ? {yCounter[7:1], nextXCounter[6:3]}
+                         : {yCounter[7:1], 4'b0};
+    // Prefetch each byte one clock before loading the shift register.
+    wire readVideo = clkEnable & yRange &
+                     ((!xRange & (hCounter == 80)) |
+                      (xRange & (xCounter != 8'hff) & (xCounter[2:0] == 7)));
     wire loadShiftReg = xRange & yRange & xCounter[2:0] == 0;
 
     always @(posedge clk) begin
@@ -41,6 +49,12 @@ module VbsGenerator_es23(
             else begin
                 dataOut <= memory[addr];
             end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (readVideo) begin
+            videoDataOut <= memory[videoAddr];
         end
     end
 
@@ -64,7 +78,7 @@ module VbsGenerator_es23(
 
                 if (xRange) begin
                     if (loadShiftReg) begin
-                        shiftReg <= ~memory[videoAddr];
+                        shiftReg <= ~videoDataOut;
                     end
 
                     if (xCounter == 7'b1111_111) begin
